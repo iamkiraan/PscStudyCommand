@@ -129,7 +129,7 @@ fun SoundSettings(p: Prefs, vm: AppViewModel) {
 }
 
 @Composable
-fun AlarmScreen(s: State, vm: AppViewModel, back: () -> Unit) {
+fun AlarmScreen(s: AppState, vm: AppViewModel, back: () -> Unit) {
     val c = LocalContext.current
     val p = s.prefs
     var upcoming by remember { mutableStateOf<List<Pair<Long, String>>?>(null) }

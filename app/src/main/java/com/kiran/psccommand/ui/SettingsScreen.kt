@@ -22,13 +22,13 @@ fun PomodoroSettings(p: Prefs, vm: AppViewModel) {
 }
 
 @Composable
-fun ZonePicker(s: State, vm: AppViewModel) {
+fun ZonePicker(s: AppState, vm: AppViewModel) {
     val zones = listOf("Asia/Kathmandu", "Asia/Kolkata", "Asia/Dubai", "Asia/Tokyo", "Australia/Sydney", "Europe/London", "America/New_York")
     Picker("Time zone", s.prefs.zone, zones) { z -> vm.timetable { prefs.update { it.copy(zone = z) } } }
 }
 
 @Composable
-fun SettingsScreen(s: State, vm: AppViewModel, go: (String) -> Unit) {
+fun SettingsScreen(s: AppState, vm: AppViewModel, go: (String) -> Unit) {
     val p = s.prefs
     val context = LocalContext.current
     var name by remember(p.planName) { mutableStateOf(p.planName) }

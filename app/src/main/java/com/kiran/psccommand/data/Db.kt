@@ -84,6 +84,7 @@ interface StudyDao {
     @Delete suspend fun delete(row: SubjectRow)
     @Delete suspend fun delete(row: DaySubjectRow)
     @Delete suspend fun delete(row: TopicRow)
+    @Delete suspend fun delete(row: MockRow)
     @Query("DELETE FROM TopicRow WHERE parentId = :id") suspend fun deleteSubtopics(id: Long)
     @Query("DELETE FROM TopicRow WHERE subjectId = :id") suspend fun deleteTopicsOf(id: Long)
     @Query("DELETE FROM DaySubjectRow WHERE subjectId = :id") suspend fun unassign(id: Long)

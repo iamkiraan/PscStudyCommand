@@ -12,7 +12,7 @@ private fun MockRow.paper2() = a + b + c + d
 private fun mark(v: Double) = "%.1f".format(Locale.US, v)
 
 @Composable
-fun MockScreen(s: State, vm: AppViewModel, back: () -> Unit) {
+fun MockScreen(s: AppState, vm: AppViewModel, back: () -> Unit) {
     val f = remember { mutableStateListOf(*Array(15) { "" }) }
     var deleting by remember { mutableStateOf<MockRow?>(null) }
     // 0 correct, 1 incorrect, 2 unattempted, 3 marks each, 4 penalty, 5 time, 6-9 sections, 10 time,

@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
 
 /** Routes are strings; "name:argument" opens a sub-screen on top of a tab. */
 @Composable
-private fun Home(s: State, vm: AppViewModel) {
+private fun Home(s: AppState, vm: AppViewModel) {
     var stack by rememberSaveable { mutableStateOf("home") }
     val routes = stack.split("/")
     val route = routes.last()

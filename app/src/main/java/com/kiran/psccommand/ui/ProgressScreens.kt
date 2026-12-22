@@ -10,7 +10,7 @@ import java.time.LocalDate
 private fun startText(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).let { "${it.format(dateFormat)}, ${it.format(timeFormat)}" }
 
 @Composable
-fun ProgressScreen(s: State, vm: AppViewModel, go: (String) -> Unit) {
+fun ProgressScreen(s: AppState, vm: AppViewModel, go: (String) -> Unit) {
     val today = LocalDate.now(zone)
     val days = (6L downTo 0L).map { today.minusDays(it) }
     val from = days.first().toEpochDay()
@@ -62,7 +62,7 @@ fun ProgressScreen(s: State, vm: AppViewModel, go: (String) -> Unit) {
 }
 
 @Composable
-private fun RescheduleDialog(x: SessionRow, s: State, vm: AppViewModel, close: () -> Unit) {
+private fun RescheduleDialog(x: SessionRow, s: AppState, vm: AppViewModel, close: () -> Unit) {
     val now = java.time.ZonedDateTime.now(zone)
     var offset by remember { mutableIntStateOf(0) }
     var start by remember { mutableIntStateOf((now.hour + 1) % 24 * 60) }
@@ -99,7 +99,7 @@ private fun RescheduleDialog(x: SessionRow, s: State, vm: AppViewModel, close: (
 }
 
 @Composable
-fun ReportScreen(s: State, vm: AppViewModel, back: () -> Unit) {
+fun ReportScreen(s: AppState, vm: AppViewModel, back: () -> Unit) {
     val now = java.time.ZonedDateTime.now(zone)
     // Until the night block ends, the report is still about the previous day.
     var date by remember { mutableStateOf(now.minusHours(4).toLocalDate()) }
@@ -149,7 +149,7 @@ fun ReportScreen(s: State, vm: AppViewModel, back: () -> Unit) {
 }
 
 @Composable
-fun SearchScreen(s: State, back: () -> Unit) {
+fun SearchScreen(s: AppState, back: () -> Unit) {
     var query by remember { mutableStateOf("") }
     Page("Search history", back) {
         Field("Subject, topic or words", query, { query = it })

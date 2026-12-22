@@ -27,7 +27,7 @@ private fun Band(text: String, color: androidx.compose.ui.graphics.Color) =
     }
 
 @Composable
-fun TimetableScreen(s: State, vm: AppViewModel, go: (String) -> Unit) {
+fun TimetableScreen(s: AppState, vm: AppViewModel, go: (String) -> Unit) {
     var selected by rememberSaveable { mutableIntStateOf(week.indexOf(LocalDate.now(zone).dayOfWeek)) }
     val day = week[selected]
     var editing by remember { mutableStateOf<BlockRow?>(null) }
@@ -115,7 +115,7 @@ fun TimetableScreen(s: State, vm: AppViewModel, go: (String) -> Unit) {
 }
 
 @Composable
-private fun BlockDialog(original: BlockRow, s: State, vm: AppViewModel, close: () -> Unit) {
+private fun BlockDialog(original: BlockRow, s: AppState, vm: AppViewModel, close: () -> Unit) {
     var start by remember { mutableIntStateOf(original.start) }
     var end by remember { mutableIntStateOf(original.end % DAY_MINUTES) }
     var work by remember { mutableIntStateOf(original.work) }

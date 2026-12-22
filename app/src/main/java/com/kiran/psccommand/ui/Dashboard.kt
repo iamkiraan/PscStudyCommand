@@ -30,7 +30,7 @@ private val quotes = listOf(
 )
 
 @Composable
-fun Dashboard(s: State, vm: AppViewModel, go: (String) -> Unit) {
+fun Dashboard(s: AppState, vm: AppViewModel, go: (String) -> Unit) {
     val now by vm.now.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val today = now.toLocalDate().toEpochDay()
@@ -100,7 +100,7 @@ private fun Stat(label: String, value: String, modifier: Modifier) = PscCard(mod
 }
 
 @Composable
-private fun FocusCard(s: State, vm: AppViewModel, now: ZonedDateTime, go: (String) -> Unit) {
+private fun FocusCard(s: AppState, vm: AppViewModel, now: ZonedDateTime, go: (String) -> Unit) {
     val active = s.prefs.active
     val block = currentBlock(s.plan, now)
     val segment = block.firstOrNull { !now.isBefore(it.start) && now.isBefore(it.end) }

@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
-data class State(
+data class AppState(
     val prefs: Prefs, val blocks: List<BlockRow>, val extras: List<ExtraRow>, val subjects: List<SubjectRow>,
     val daySubjects: List<DaySubjectRow>, val topics: List<TopicRow>, val sessions: List<SessionRow>,
     val notes: List<NoteRow>, val revisions: List<RevisionRow>, val practice: List<PracticeRow>,
@@ -40,11 +40,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val repo = Repo.get(app)
 
     /** Null while the database and settings are loading. */
-    val state: StateFlow<State?> = with(repo.dao) {
+    val state: StateFlow<AppState?> = with(repo.dao) {
         combine(
             listOf<Flow<Any>>(repo.prefs.flow, blocks(), extras(), subjects(), daySubjects(), topics(), sessions(), notes(), revisions(), practice(), mocks(), alarmLog()),
         ) { v ->
-            State(
+            AppState(
                 v[0] as Prefs, v[1] as List<BlockRow>, v[2] as List<ExtraRow>, v[3] as List<SubjectRow>,
                 v[4] as List<DaySubjectRow>, v[5] as List<TopicRow>, v[6] as List<SessionRow>, v[7] as List<NoteRow>,
                 v[8] as List<RevisionRow>, v[9] as List<PracticeRow>, v[10] as List<MockRow>, v[11] as List<AlarmLogRow>,

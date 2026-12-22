@@ -3,7 +3,7 @@ package com.kiran.psccommand.ui
 import androidx.compose.runtime.*
 
 @Composable
-fun SetupScreen(s: State, vm: AppViewModel) {
+fun SetupScreen(s: AppState, vm: AppViewModel) {
     val p = s.prefs
     var name by remember { mutableStateOf(p.planName) }
     var exam by remember { mutableStateOf(p.exam) }

@@ -27,7 +27,7 @@ val related = mapOf(
 )
 
 @Composable
-fun SubjectsScreen(s: State, vm: AppViewModel, go: (String) -> Unit, back: () -> Unit) {
+fun SubjectsScreen(s: AppState, vm: AppViewModel, go: (String) -> Unit, back: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
     Page("Subjects", back) {
         s.subjects.forEachIndexed { i, sub ->
@@ -55,7 +55,7 @@ fun SubjectsScreen(s: State, vm: AppViewModel, go: (String) -> Unit, back: () ->
 }
 
 @Composable
-fun SubjectScreen(s: State, vm: AppViewModel, id: Long, go: (String) -> Unit, back: () -> Unit) {
+fun SubjectScreen(s: AppState, vm: AppViewModel, id: Long, go: (String) -> Unit, back: () -> Unit) {
     val sub = s.subjects.firstOrNull { it.id == id } ?: return Page("Subject not found", back) {}
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -100,7 +100,7 @@ fun SubjectScreen(s: State, vm: AppViewModel, id: Long, go: (String) -> Unit, ba
 }
 
 @Composable
-private fun TopicDetail(s: State, vm: AppViewModel, subject: String, t: TopicRow, go: (String) -> Unit, addSub: () -> Unit) {
+private fun TopicDetail(s: AppState, vm: AppViewModel, subject: String, t: TopicRow, go: (String) -> Unit, addSub: () -> Unit) {
     var notes by remember(t.id) { mutableStateOf(t.notes) }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }

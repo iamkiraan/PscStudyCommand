@@ -18,7 +18,7 @@ import com.kiran.psccommand.data.*
 import java.time.Duration
 
 @Composable
-fun FocusScreen(s: State, vm: AppViewModel, go: (String) -> Unit, back: () -> Unit) {
+fun FocusScreen(s: AppState, vm: AppViewModel, go: (String) -> Unit, back: () -> Unit) {
     val now by vm.now.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val a = s.prefs.active
@@ -86,6 +86,6 @@ fun FocusScreen(s: State, vm: AppViewModel, go: (String) -> Unit, back: () -> Un
 }
 
 @Composable
-private fun AmbientToggle(s: State, vm: AppViewModel) = Toggle("Soft background noise", s.prefs.ambient) { on ->
+private fun AmbientToggle(s: AppState, vm: AppViewModel) = Toggle("Soft background noise", s.prefs.ambient) { on ->
     vm.act { c -> prefs.update { it.copy(ambient = on) }; if (prefs.get().active != null) TimerService.start(c) }
 }

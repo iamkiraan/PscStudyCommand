@@ -11,7 +11,7 @@ private val ratings = listOf("1 Don't understand", "2 Poor", "3 Average", "4 Goo
 private val modes = listOf("Active recall", "Feynman explanation", "End of block review", "Practice", "Concept connection")
 
 @Composable
-fun CoachScreen(s: State, vm: AppViewModel, arg: String, back: () -> Unit) {
+fun CoachScreen(s: AppState, vm: AppViewModel, arg: String, back: () -> Unit) {
     var subject by remember(arg) { mutableStateOf(arg.substringBefore('|')) }
     var topic by remember(arg) { mutableStateOf(arg.substringAfter('|', "")) }
     var mode by remember { mutableStateOf(modes[0]) }
@@ -86,7 +86,7 @@ fun CoachScreen(s: State, vm: AppViewModel, arg: String, back: () -> Unit) {
 }
 
 @Composable
-fun RevisionScreen(s: State, vm: AppViewModel, back: () -> Unit) {
+fun RevisionScreen(s: AppState, vm: AppViewModel, back: () -> Unit) {
     val today = LocalDate.now(zone).toEpochDay()
     var subject by remember { mutableStateOf("") }
     var topic by remember { mutableStateOf("") }
