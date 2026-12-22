@@ -29,8 +29,8 @@ fun Splash(onDone: () -> Unit) {
 
 private val slides = listOf(
     "Own your time" to "Your week is laid out block by block, so you always know what to study.",
-    "Never miss a session" to "Countdowns show when the next study block or break begins.",
-    "Learn smarter" to "Work in focused cycles with a real break after each one.",
+    "Never miss a session" to "A loud alarm rings for every study block, topic change and break.",
+    "Learn smarter" to "Explain what you learned and revise it before you forget.",
 )
 
 @Composable

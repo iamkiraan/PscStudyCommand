@@ -1,46 +1,50 @@
 package com.kiran.psccommand
 
-import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kiran.psccommand.core.defaultPlan
 import com.kiran.psccommand.ui.*
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 
-private val Context.settings by preferencesDataStore("settings")
-private val ONBOARDED = booleanPreferencesKey("onboarded")
+private val tabs = listOf(
+    Triple("home", "Dashboard", Icons.Filled.Home), Triple("timetable", "Timetable", Icons.Filled.DateRange),
+    Triple("focus", "Focus", Icons.Filled.PlayArrow), Triple("progress", "Progress", Icons.Filled.Star),
+    Triple("settings", "Settings", Icons.Filled.Settings),
+)
 
 class MainActivity : ComponentActivity() {
+    private val vm: AppViewModel by viewModels()
+
+    override fun onResume() {
+        super.onResume()
+        vm.refresh()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val onboarded = applicationContext.settings.data.map { it[ONBOARDED] ?: false }
         setContent {
-            PscTheme {
+            val state by vm.state.collectAsStateWithLifecycle()
+            val s = state
+            PscTheme(s?.prefs?.dark ?: true) {
                 Surface(Modifier.fillMaxSize()) {
                     var splashDone by rememberSaveable { mutableStateOf(false) }
-                    val done by onboarded.collectAsStateWithLifecycle(initialValue = null)
-                    val scope = rememberCoroutineScope()
                     when {
-                        !splashDone || done == null -> Splash { splashDone = true }
-                        done == false -> Onboarding {
-                            scope.launch { applicationContext.settings.edit { it[ONBOARDED] = true } }
-                        }
-                        else -> Home()
+                        !splashDone -> Splash { splashDone = true }
+                        s == null || s.subjects.isEmpty() ->
+                            Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+                        !s.prefs.onboarded -> Onboarding { vm.prefs { it.copy(onboarded = true) } }
+                        !s.prefs.setupDone -> Box(Modifier.safeDrawingPadding()) { SetupScreen(s, vm) }
+                        else -> Home(s, vm)
                     }
                 }
             }
@@ -48,21 +52,43 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Routes are strings; "name:argument" opens a sub-screen on top of a tab. */
 @Composable
-private fun Home(clock: ClockViewModel = viewModel()) {
-    val now by clock.now.collectAsStateWithLifecycle()
-    val plan = remember { defaultPlan() }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+private fun Home(s: State, vm: AppViewModel) {
+    var stack by rememberSaveable { mutableStateOf("home") }
+    val routes = stack.split("/")
+    val route = routes.last()
+    val go: (String) -> Unit = { to -> stack = if (tabs.any { it.first == to }) to else "$stack/$to" }
+    val back: () -> Unit = { stack = if (routes.size > 1) routes.dropLast(1).joinToString("/") else "home" }
+    BackHandler(stack != "home", back)
+
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(tab == 0, { tab = 0 }, { Icon(Icons.Filled.Home, null) }, label = { Text("Dashboard") })
-                NavigationBarItem(tab == 1, { tab = 1 }, { Icon(Icons.Filled.DateRange, null) }, label = { Text("Timetable") })
+            // The focus screen hides navigation while a session runs, to avoid distraction.
+            if (!(route == "focus" && s.prefs.active != null)) NavigationBar {
+                tabs.forEach { (key, label, icon) ->
+                    NavigationBarItem(routes.first() == key, { stack = key }, { Icon(icon, null) }, label = { Text(label, maxLines = 1) })
+                }
             }
         },
     ) { padding ->
         Box(Modifier.padding(padding)) {
-            if (tab == 0) Dashboard(plan, now) else TimetableScreen(plan, now.dayOfWeek)
+            val arg = route.substringAfter(':', "")
+            when (route.substringBefore(':')) {
+                "home" -> Dashboard(s, vm, go)
+                "timetable" -> TimetableScreen(s, vm, go)
+                "focus" -> FocusScreen(s, vm, go, back)
+                "progress" -> ProgressScreen(s, vm, go)
+                "settings" -> SettingsScreen(s, vm, go)
+                "subjects" -> SubjectsScreen(s, vm, go, back)
+                "subject" -> SubjectScreen(s, vm, arg.toLong(), go, back)
+                "alarms" -> AlarmScreen(s, vm, back)
+                "coach" -> CoachScreen(s, vm, arg, back)
+                "revision" -> RevisionScreen(s, vm, back)
+                "mock" -> MockScreen(s, vm, back)
+                "report" -> ReportScreen(s, vm, back)
+                "search" -> SearchScreen(s, back)
+            }
         }
     }
 }

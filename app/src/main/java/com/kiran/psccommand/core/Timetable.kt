@@ -6,6 +6,9 @@ import java.time.DayOfWeek.*
 /** Nepal time, UTC+05:45. */
 val NPT: ZoneId = ZoneId.of("Asia/Kathmandu")
 
+/** The zone the timetable is read in; Nepal unless changed in settings. */
+@Volatile var zone: ZoneId = NPT
+
 private const val DAY = 24 * 60
 private const val WEEK = 7 * DAY
 
@@ -13,7 +16,7 @@ private const val WEEK = 7 * DAY
  * A study block. Times are minutes from 00:00 of [day]; an [end] past 1440 runs into the next date,
  * so Sunday 21:00 to Monday 03:00 is start=1260, end=1620.
  */
-data class Block(val day: DayOfWeek, val start: Int, val end: Int, val alarm: Boolean = true) {
+data class Block(val day: DayOfWeek, val start: Int, val end: Int, val alarm: Boolean = true, val pomodoro: Pomodoro? = null) {
     init {
         require(start in 0 until DAY) { "start must be within the day" }
         require(end > start && end - start <= DAY) { "block must last between 1 minute and 24 hours" }
@@ -33,7 +36,18 @@ data class Plan(
     val blocks: List<Block>,
     val subjects: Map<DayOfWeek, List<Subject>>,
     val pomodoro: Pomodoro = Pomodoro(),
+    val extras: List<Extra> = emptyList(),
 )
+
+/** A one-off block, used to reschedule a missed session. It never changes the weekly timetable. */
+data class Extra(val date: LocalDate, val start: Int, val end: Int, val subject: String, val alarm: Boolean = true)
+
+fun blocksOn(plan: Plan, date: LocalDate): List<List<Segment>> =
+    plan.blocks.filter { it.day == date.dayOfWeek }.map {
+        segments(it, date, plan.subjects[date.dayOfWeek].orEmpty(), it.pomodoro ?: plan.pomodoro)
+    } + plan.extras.filter { it.date == date }.map {
+        segments(Block(date.dayOfWeek, it.start, it.end, it.alarm), date, listOf(Subject(it.subject)), plan.pomodoro)
+    }
 
 enum class Kind { STUDY, BREAK }
 
@@ -62,7 +76,7 @@ fun segments(block: Block, date: LocalDate, subjects: List<Subject>, p: Pomodoro
     var acc = 0
     val bounds = subjects.map { acc += it.weight; length * acc / total }
 
-    fun at(offset: Int) = date.atStartOfDay(NPT).plusMinutes((block.start + offset).toLong())
+    fun at(offset: Int) = date.atStartOfDay(zone).plusMinutes((block.start + offset).toLong())
     val out = mutableListOf<Segment>()
     var t = 0
     var cycle = 0
@@ -87,21 +101,18 @@ fun segments(block: Block, date: LocalDate, subjects: List<Subject>, p: Pomodoro
 
 /** All segments for blocks that begin on [from] through [to], inclusive. */
 fun schedule(plan: Plan, from: LocalDate, to: LocalDate): List<Segment> =
-    generateSequence(from) { it.plusDays(1) }.takeWhile { it <= to }.flatMap { date ->
-        plan.blocks.filter { it.day == date.dayOfWeek }.flatMap {
-            segments(it, date, plan.subjects[date.dayOfWeek].orEmpty(), plan.pomodoro)
-        }
-    }.sortedBy { it.start.toInstant() }.toList()
+    generateSequence(from) { it.plusDays(1) }.takeWhile { it <= to }
+        .flatMap { blocksOn(plan, it).flatten() }.sortedBy { it.start.toInstant() }.toList()
 
 /** The segment running at [now], including one from a block that began yesterday. */
 fun current(plan: Plan, now: ZonedDateTime): Segment? {
-    val today = now.withZoneSameInstant(NPT).toLocalDate()
+    val today = now.withZoneSameInstant(zone).toLocalDate()
     return schedule(plan, today.minusDays(1), today)
         .firstOrNull { !now.isBefore(it.start) && now.isBefore(it.end) }
 }
 
 fun next(plan: Plan, now: ZonedDateTime): Segment? {
-    val today = now.withZoneSameInstant(NPT).toLocalDate()
+    val today = now.withZoneSameInstant(zone).toLocalDate()
     return schedule(plan, today.minusDays(1), today.plusDays(7)).firstOrNull { it.start.isAfter(now) }
 }
 
@@ -177,12 +188,7 @@ fun defaultPlan(): Plan {
 
 /** Every segment of the block running at [now], or an empty list between blocks. */
 fun currentBlock(plan: Plan, now: ZonedDateTime): List<Segment> {
-    val today = now.withZoneSameInstant(NPT).toLocalDate()
-    for (date in listOf(today.minusDays(1), today)) {
-        for (b in plan.blocks.filter { it.day == date.dayOfWeek }) {
-            val s = segments(b, date, plan.subjects[date.dayOfWeek].orEmpty(), plan.pomodoro)
-            if (!now.isBefore(s.first().start) && now.isBefore(s.last().end)) return s
-        }
-    }
-    return emptyList()
+    val today = now.withZoneSameInstant(zone).toLocalDate()
+    return listOf(today.minusDays(1), today).flatMap { blocksOn(plan, it) }
+        .firstOrNull { !now.isBefore(it.first().start) && now.isBefore(it.last().end) }.orEmpty()
 }
